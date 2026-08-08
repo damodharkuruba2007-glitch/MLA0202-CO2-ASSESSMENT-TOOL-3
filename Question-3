@@ -1,0 +1,85 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+from sklearn.naive_bayes import CategoricalNB
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+data = {
+    'Weather': ['Sunny', 'Sunny', 'Rainy', 'Rainy', 'Cloudy',
+                'Sunny', 'Rainy', 'Cloudy', 'Sunny', 'Rainy',
+                'Cloudy', 'Sunny', 'Rainy', 'Cloudy', 'Sunny'],
+
+    'Temperature': ['Hot', 'Hot', 'Cold', 'Cold', 'Mild',
+                    'Mild', 'Cold', 'Mild', 'Hot', 'Mild',
+                    'Cold', 'Mild', 'Hot', 'Cold', None],
+
+    'Play': ['No', 'No', 'Yes', 'Yes', 'Yes',
+             'No', 'Yes', 'Yes', 'No', 'Yes',
+             'Yes', 'No', 'Yes', 'Yes', 'No']
+}
+df = pd.DataFrame(data)
+print("Original Dataset:")
+print(df)
+print("\nMissing Values:")
+print(df.isnull().sum())
+df['Temperature'] = df['Temperature'].fillna(
+    df['Temperature'].mode()[0]
+)
+print("\nDataset after handling missing values:")
+print(df)
+weather_encoder = LabelEncoder()
+temp_encoder = LabelEncoder()
+play_encoder = LabelEncoder()
+df['Weather'] = weather_encoder.fit_transform(df['Weather'])
+df['Temperature'] = temp_encoder.fit_transform(df['Temperature'])
+df['Play'] = play_encoder.fit_transform(df['Play'])
+X = df[['Weather', 'Temperature']]
+y = df['Play']
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.30,
+    random_state=42,
+    stratify=y
+)
+model_without_smoothing = CategoricalNB(alpha=0)
+model_without_smoothing.fit(X_train, y_train)
+y_pred_without = model_without_smoothing.predict(X_test)
+accuracy_without = accuracy_score(y_test, y_pred_without)
+print("\n----------------------------------------")
+print("Naive Bayes WITHOUT Laplace Smoothing")
+print("----------------------------------------")
+print("Predicted:", y_pred_without)
+print("Actual   :", y_test.values)
+print("Accuracy :", round(accuracy_without * 100, 2), "%")
+model_with_smoothing = CategoricalNB(alpha=1.0)
+model_with_smoothing.fit(X_train, y_train)
+y_pred_with = model_with_smoothing.predict(X_test)
+accuracy_with = accuracy_score(y_test, y_pred_with)
+print("Naive Bayes WITH Laplace Smoothing")
+print("Predicted:", y_pred_with)
+print("Actual   :", y_test.values)
+print("Accuracy :", round(accuracy_with * 100, 2), "%")
+cm = confusion_matrix(y_test, y_pred_with)
+print("\nConfusion Matrix:")
+print(cm)
+print("\nClassification Report:")
+print(
+    classification_report(
+        y_test,
+        y_pred_with,
+        target_names=play_encoder.classes_,
+        zero_division=0
+    )
+)
+print("ACCURACY COMPARISON")
+print(
+    "Without Laplace Smoothing :",
+    round(accuracy_without * 100, 2), "%"
+)
+print(
+    "With Laplace Smoothing    :",
+    round(accuracy_with * 100, 2), "%"
+)
+if accuracy_with >= accuracy_without:
+    print("\nLaplace smoothing improves/stabilizes the model.")
+else:
+    print("\nAccuracy may vary because the dataset is small.")
