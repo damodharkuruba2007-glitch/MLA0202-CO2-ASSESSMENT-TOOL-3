@@ -1,0 +1,36 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import confusion_matrix, classification_report
+df = pd.read_csv("sample_data/spam.csv").dropna()
+df["label"] = df["label"].map({"ham": 0, "spam": 1})
+X_train, X_test, y_train, y_test = train_test_split(
+    df["text"], df["label"], test_size=0.2,
+    random_state=42, stratify=df["label"]
+)
+tfidf = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
+X_train = tfidf.fit_transform(X_train)
+X_test = tfidf.transform(X_test)
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
+prob = model.predict_proba(X_test)[:, 1]
+pred = (prob >= 0.5).astype(int)
+print("Original Confusion Matrix:")
+print(confusion_matrix(y_test, pred))
+model = LogisticRegression(
+    max_iter=1000, class_weight="balanced"
+)
+model.fit(X_train, y_train)
+prob = model.predict_proba(X_test)[:, 1]
+pred = (prob >= 0.4).astype(int)
+print("\nImproved Confusion Matrix:")
+print(confusion_matrix(y_test, pred))
+print("\nClassification Report:")
+print(classification_report(
+    y_test, pred,
+    target_names=["Non-Spam", "Spam"]
+))
+errors = X_test
+missed_spam = (y_test == 1) & (pred == 0)
+print("\nMissed Spam Count:", missed_spam.sum())
